@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Rastgele İsim Seçici (Özel İsimler)</title>
+  <style>
+    :root{--accent:#0066cc}
+    html,body{height:100%;margin:0;font-family:Inter, system-ui, Arial, sans-serif;background:#f6f8fb;color:#122;}
+    .wrap{display:flex;gap:24px;align-items:flex-start;max-width:1100px;margin:40px auto;padding:24px}
+    .card{background:white;border-radius:12px;box-shadow:0 6px 20px rgba(16,24,40,0.06);padding:20px;flex:1}
+    .side{width:320px;flex:0 0 320px; /* gizlendi */ display:none;}
+    h1{margin:0 0 12px 0;font-size:20px}
+    .result{height:120px;border-radius:10px;border:2px dashed rgba(0,0,0,0.06);display:flex;align-items:center;justify-content:center;font-size:28px}
+    button{background:var(--accent);color:white;border:0;padding:12px 18px;border-radius:10px;font-weight:600;cursor:pointer}
+    .controls{display:flex;gap:12px;margin-top:14px}
+    .names-list{max-height:420px;overflow:auto;padding:12px;border-radius:8px;border:1px solid #eee}
+    .name-item{padding:8px 10px;border-radius:8px;margin-bottom:6px;background:linear-gradient(90deg,#fbfbfb,#fff);display:flex;justify-content:space-between;align-items:center}
+    .small{font-size:13px;color:#666}
+    input[type="text"], textarea{padding:10px;border-radius:8px;border:1px solid #ddd;flex:1;min-width:0}
+    textarea{width:100%;height:140px;resize:vertical}
+    .footer{margin-top:12px;font-size:13px;color:#555}
+    .muted{opacity:0.7;font-size:13px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Rastgele İsim Seçici — Özel İsimler</h1>
+      <p class="small">Sağ panel gizlendi. İsimleri kendimiz ekleyeceğiz: her satıra bir isim yazıp "Yükle" deyin.</p>
+
+      <div class="result" id="result">—</div>
+
+      <div class="controls">
+        <button id="pickBtn">Rastgele Seç</button>
+        <button id="clearBtn" style="background:#e44a4a">Temizle</button>
+      </div>
+
+      <div style="margin-top:14px">
+        <label class="muted">İsimleri buraya yapıştır (her satıra 1 isim):</label>
+        <textarea id="namesTextarea" placeholder="Örnek:
+Ahmet
+Mehmet
+Ayşe"></textarea>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button id="loadBtn" style="background:#14a65b">Yükle</button>
+          <button id="downloadBtn" style="background:#ff7a59">İsimleri İndir (.txt)</button>
+        </div>
+
+        <p class="footer">Dosyayı kaydet — örn: <code>index.html</code> — ve tarayıcıda açın.</p>
+      </div>
+
+      <div style="margin-top:12px">
+        <p class="small"><strong>Not:</strong> İsimler yüklendikten sonra "Rastgele Seç" ile rastgele bir isim gösterilir. İstersen 'Temizle' ile isim listesini sıfırlayabilirsin.</p>
+      </div>
+    </div>
+
+    <!-- Sağ panel gizli bırakıldı; gerekiyorsa tekrar görünür yapabiliriz -->
+    <div class="card side" id="sidePanel">
+      <h1>Rastgele İsimler (Gizli)</h1>
+      <div class="names-list" id="namesList" style="display:none"></div>
+    </div>
+  </div>
+
+  <script>
+    const resultEl = document.getElementById('result');
+    const pickBtn = document.getElementById('pickBtn');
+    const loadBtn = document.getElementById('loadBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const namesTextarea = document.getElementById('namesTextarea');
+    const downloadBtn = document.getElementById('downloadBtn');
+
+    // Başlangıçta boş; kullanıcı yükleyecek
+    let currentNames = [];
+
+    function parseTextareaToNames(txt){
+      return txt.split(/\r?\n/).map(s=>s.trim()).filter(s=>s.length>0);
+    }
+
+    function pickName(){
+      if(currentNames.length === 0){
+        resultEl.textContent = 'İsim yok — önce isim yükleyin.';
+        return;
+      }
+      const idx = Math.floor(Math.random()*currentNames.length);
+      const chosen = currentNames[idx];
+      resultEl.textContent = chosen;
+      // kısa görsel vurgu
+      try{
+        resultEl.animate([{transform:'scale(1)'},{transform:'scale(1.06)'},{transform:'scale(1)'}],{duration:250});
+      }catch(e){}
+    }
+
+    pickBtn.addEventListener('click', pickName);
+
+    loadBtn.addEventListener('click', ()=>{
+      const txt = namesTextarea.value || '';
+      const parsed = parseTextareaToNames(txt);
+      if(parsed.length === 0){
+        alert('En az bir isim ekleyin (her satıra 1 isim).');
+        return;
+      }
+      currentNames = parsed;
+      resultEl.textContent = 'İsimler yüklendi (' + currentNames.length + ')';
+    });
+
+    clearBtn.addEventListener('click', ()=>{
+      if(!confirm('İsim listesini temizlemek istiyor musunuz?')) return;
+      currentNames = [];
+      namesTextarea.value = '';
+      resultEl.textContent = '—';
+    });
+
+    downloadBtn.addEventListener('click', ()=>{
+      if(currentNames.length === 0){
+        alert('İndirmek için önce isimleri yükleyin veya textarea doldurun, sonra "Yükle"ye basın.');
+        return;
+      }
+      const blob = new Blob([currentNames.join('\n')], {type:'text/plain;charset=utf-8'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'isimler.txt';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    });
+
+    // (isteğe bağlı) Enter tuşuna basınca yükleme
+    namesTextarea.addEventListener('keydown', (e)=>{
+      if(e.ctrlKey && e.key === 'Enter'){
+        loadBtn.click();
+      }
+    });
+  </script>
+</body>
+</html>
